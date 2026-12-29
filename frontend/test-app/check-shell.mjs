@@ -18,6 +18,7 @@ const { values } = parseArgs({ options: {
   evidence: { type: 'string' }, 'production-dist': { type: 'string' }, full: { type: 'boolean' },
   lab: { type: 'boolean' }, 'lab-only': { type: 'boolean' }, 'hosts-only': { type: 'boolean' },
   workspace: { type: 'boolean' }, 'workspace-only': { type: 'boolean' }, transfer: { type: 'boolean' },
+  elements: { type: 'boolean' }, 'elements-only': { type: 'boolean' },
   'test-dist': { type: 'string' }, 'preview-only': { type: 'boolean' },
 } })
 assert.deepEqual(Object.keys(networkInterfaces()), ['lo'], 'Run inside a fresh loopback-only network namespace')
@@ -27,8 +28,8 @@ assert.ok(out && isAbsolute(out) && sibling && isAbsolute(sibling))
 const frontend = fileURLToPath(new URL('../', import.meta.url))
 const dist = values['test-dist'] ?? join(frontend, 'dist-test')
 assert.ok(isAbsolute(dist) && dist !== sibling)
-const suiteOnly = ['hosts-only', 'lab-only', 'workspace-only', 'preview-only'].filter(option => values[option])
-assert.ok(suiteOnly.length <= 1 && (!suiteOnly.length || !(values.full || values.lab || values.workspace || values.transfer)),
+const suiteOnly = ['hosts-only', 'lab-only', 'workspace-only', 'elements-only', 'preview-only'].filter(option => values[option])
+assert.ok(suiteOnly.length <= 1 && (!suiteOnly.length || !(values.full || values.lab || values.workspace || values.elements || values.transfer)),
   'Select one isolated suite or extend the normal shell run')
 const release = JSON.parse(readFileSync(join(dist, 'release.json')))
 assert.deepEqual(release, identity(release.revision))
@@ -676,6 +677,10 @@ try {
   if (browser && (values.workspace || values['workspace-only'])) {
     const { checkWorkspace } = await import('./check-workspace.mjs')
     await checkWorkspace({ newPage, record, out, revision: release.revision })
+  }
+  if (browser && (values.elements || values['elements-only'])) {
+    const { checkElements } = await import('./check-elements.mjs')
+    await checkElements({ newPage, record, out, revision: release.revision })
   }
   assert.equal(record.providerReads, 0)
   assert.deepEqual(record.failures, [])

@@ -1,6 +1,6 @@
 import { expect, it, describe } from 'vitest'
 import { catalog, availability, filterCatalog } from './catalog.js'
-import { tools } from './lab/tools.js'
+import { hostedTools as tools } from './lab/extra/hostedTools.js'
 import { parseRoute, ROUTES, NETWORKS } from './environment.js'
 import { evaluateOperation, LOCAL_OPERATIONS, NETWORK_OPERATIONS } from './eligibility.js'
 import { blankSource } from '../src/lib/editableSource.js'

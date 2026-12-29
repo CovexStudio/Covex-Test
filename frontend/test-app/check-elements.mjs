@@ -48,7 +48,7 @@ async function editor(page, out, frames) {
   const html = page.getByTestId('test-html')
   const tools = page.locator('.et')
   const toggle = tools.locator('summary').first()
-  const choice = tools.getByLabel('Selected element', { exact:true })
+  const choice = tools.getByRole('combobox', { name:'Selected element', exact:true })
   const edit = button(tools,'Edit')
   await html.fill(injected + source)
   await toggle.focus()

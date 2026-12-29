@@ -172,3 +172,13 @@
 @media (max-width: 34rem) {
   .wk-revision { display: block; max-inline-size: 20ch; }
 }
+
+/* These are upper limits, so a phone never has to pan a simulated tablet. */
+.wk [data-preview-width] .tc-preview-frame {
+  max-inline-size: min(var(--preview-width, 100%), 100%);
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+.wk [data-preview-width="320"] { --preview-width: 320px; }
+.wk [data-preview-width="390"] { --preview-width: 390px; }
+.wk [data-preview-width="768"] { --preview-width: 768px; }

@@ -5,6 +5,7 @@ import { listDrafts, loadDraft, saveDraftSafely, resetDraftsSafely, freshId, dow
 import { Catalog, Profile, Diagnostics, ActivityLog } from './WorkspaceViews.jsx'
 import { Rules, Interface, Review } from './Workshop.jsx'
 import Lab from './lab/Lab.jsx'
+import { hostedTools } from './lab/extra/hostedTools.js'
 import './projects.css'
 
 const editorTitles={'/build':'Build','/design':'Design','/studio':'Studio'}
@@ -103,7 +104,14 @@ function Session({route,routeFragment,navigate,environment,network,selectNetwork
   const {project,dirty}=scope
   // Ignore a pending lock when the user has left the editor, closed the
   // confirmation, switched profiles or continued editing during the request.
-  useLayoutEffect(()=>()=>{storageJob.current=null},[scope,route,dialog])
+  useLayoutEffect(()=>()=>{
+    storageJob.current=null
+    // File.arrayBuffer cannot be cancelled. Retire the ticket before a
+    // late read can reopen a review over the next page or newer edits.
+    load.current?.finish()
+    load.current=null
+  },[scope,route,dialog])
+  useLayoutEffect(()=>()=>setDialog(null),[route])
   const onEditor=Object.hasOwn(editorTitles,route)
   const notify=msg=>{setIssue('');setNotice(msg)}
   const fail=msg=>{setNotice('');setIssue(msg)}
@@ -201,12 +209,12 @@ function Session({route,routeFragment,navigate,environment,network,selectNetwork
       ticket=environment.beginLocal('import')
       load.current=ticket
       const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
-      if(!ticket.current())return
+      if(load.current!==ticket||!ticket.current())return
       const copy=readEditable(text)
       notify('')
       setDialog({type:'import',copy})
     }catch(error){
-      if(!ticket||ticket.current())fail(error instanceof DOMException||error instanceof TypeError?
+      if(!ticket||(load.current===ticket&&ticket.current()))fail(error instanceof DOMException||error instanceof TypeError?
         'The file could not be read. Select a UTF-8 editable project.':error.message)
     }finally{
       if(load.current===ticket)load.current=null
@@ -333,7 +341,7 @@ function Session({route,routeFragment,navigate,environment,network,selectNetwork
         {profile}{status}<Diagnostics {...{environment,network}}/>
       </>}
     </div>
-    {route==='/lab'&&<Lab {...{routeFragment,network,environment,navigate,theme}}/>}
+    {route==='/lab'&&<Lab hostedTools={hostedTools} {...{routeFragment,network,environment,navigate,theme}}/>}
     {dialog?.type==='switch'&&<Confirm title={'Select '+NETWORKS[dialog.next]+'?'} close={close}>
       <p>Edits for {NETWORKS[network]} stay in this tab. The selected workspace has separate drafts and results. Switching opens no connection.</p>
       <p>Public network use would disclose contract data. No wallet session or transaction can follow this switch.</p>

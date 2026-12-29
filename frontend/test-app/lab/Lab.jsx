@@ -318,8 +318,8 @@ function Panel({ tool, draft, change, environment, network, profile }) {
   )
 }
 
-export default function Lab({ routeFragment = '', network, environment, navigate, offlineTools }) {
-  const available = offlineTools || tools
+export default function Lab({ routeFragment = '', network, environment, navigate, offlineTools, hostedTools }) {
+  const available = offlineTools || hostedTools || tools
   const base = offlineTools ? '' : '/lab'
   const tool = available.find(item => '#' + item.key === routeFragment) ?? available[0]
   const [drafts, setDrafts] = useState({})

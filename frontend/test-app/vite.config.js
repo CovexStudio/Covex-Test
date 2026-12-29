@@ -25,7 +25,7 @@ export function allowedModule(id) {
   const path = relative(frontend, id.replace(/^\0/, '').split('?')[0]).replaceAll('\\', '/')
   if (/^test-app\/lab\/offline\//i.test(path) || /\/(?:check-[^/]+|build)\.mjs$|\.(?:spec|test)\.[jt]sx?$/.test(path)) return false
   if (/^test-app\/(?!public\/)[\w./-]+\.(?:jsx?|mjs|css|json|html|svg)$/.test(path)) return true
-  return shared.has(path) || /^node_modules\/(?:react|react-dom|scheduler|acorn|@noble\/hashes)\//.test(path)
+  return shared.has(path) || /^node_modules\/(?:react|react-dom|scheduler|acorn|@noble\/hashes|@lezer\/(?:html|lr|common|highlight))\//.test(path)
 }
 
 export function forbiddenContent(text) {

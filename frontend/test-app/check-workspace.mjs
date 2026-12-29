@@ -27,7 +27,7 @@ async function navigate(page,path) {
 }
 
 async function change(page,id) {
-  const input=page.getByLabel('Environment',{exact:true})
+  const input=page.getByRole('combobox',{name:'Environment',exact:true})
   await input.selectOption(id)
   const dialog=page.getByRole('dialog',{name:'Select '+NETWORKS[id]+'?'})
   await expect(dialog).toBeVisible()

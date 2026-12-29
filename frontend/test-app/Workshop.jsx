@@ -3,6 +3,7 @@ import { sourceTypes } from '../src/lib/editableSource.js'
 import { assemble, simulate, reviewOutputs, programIdentity } from './rehearsal.js'
 import { previewSource } from './drafts.js'
 import TestPreview from './TestPreview.jsx'
+import ElementTools from './ElementTools.jsx'
 
 const codeProps={className:'wk-code',spellCheck:false,autoCorrect:'off',autoCapitalize:'none',translate:'no'}
 const languages={html:'HTML',css:'CSS',js:'JavaScript'}
@@ -185,6 +186,7 @@ export function Interface({project,patch,design}) {
         <label>Text<input value={text} maxLength="500" onChange={e=>setText(e.target.value)}/></label>
         <div className="wk-row"><button onClick={insert}>Add element</button>
           <span>Buttons need a handler in JavaScript.</span></div>
+        <ElementTools files={project.files} onChange={write}/>
         {notice&&<p role="status">{notice}</p>}
       </>}
       <div className="wk-row wk-tabs" role="group" aria-label="Source file">

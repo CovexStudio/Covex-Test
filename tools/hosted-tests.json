@@ -174,6 +174,26 @@
     "Review validity across diagnostics changes preserves local script results through first status and timeout",
     "Review validity across diagnostics changes still invalidates service-bound results and selected network reports, including pending resets"
   ],
+  "test-app/standalone.test.jsx": [
+    "Standalone page composition does not open a mainnet reader or execute a command supplied in a link",
+    "Standalone page composition places element editing in Design and keeps source editing available",
+    "Standalone page composition renders the hosted assets tool from its own catalog route",
+    "Standalone page composition renders the hosted journal tool from its own catalog route",
+    "Standalone page composition renders the hosted observations tool from its own catalog route",
+    "Standalone page composition renders the hosted outputs tool from its own catalog route",
+    "Standalone page composition renders the hosted replay tool from its own catalog route",
+    "Standalone page composition renders the hosted script tool from its own catalog route",
+    "Standalone page composition serves a single usable heading without the diagnostic service on /",
+    "Standalone page composition serves a single usable heading without the diagnostic service on /activity",
+    "Standalone page composition serves a single usable heading without the diagnostic service on /build",
+    "Standalone page composition serves a single usable heading without the diagnostic service on /design",
+    "Standalone page composition serves a single usable heading without the diagnostic service on /explore",
+    "Standalone page composition serves a single usable heading without the diagnostic service on /features",
+    "Standalone page composition serves a single usable heading without the diagnostic service on /lab",
+    "Standalone page composition serves a single usable heading without the diagnostic service on /recover",
+    "Standalone page composition serves a single usable heading without the diagnostic service on /status",
+    "Standalone page composition serves a single usable heading without the diagnostic service on /studio"
+  ],
   "test-app/rehearsal.test.js": [
     "exact local output plans checks a partial claim and full recovery down to the last unit",
     "exact local output plans rejects -1",

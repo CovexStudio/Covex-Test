@@ -1,7 +1,7 @@
 // Public inventory. Authorization belongs to eligibility.js and the service.
 // A label, a deep link or an imported file cannot turn an operation on.
 import { NETWORKS } from './environment.js'
-import { tools } from './lab/tools.js'
+import { hostedTools } from './lab/extra/hostedTools.js'
 export const version='covex.test.catalog.v1'
 const local='Ready locally', setup='Setup required', planned='Awaiting protocol support'
 const all=Object.keys(NETWORKS)
@@ -22,7 +22,7 @@ const actions = [
   ['history.review','Review','Inspect local results','/activity','inspect','Review the local checks recorded during this session.'],
   ['status.inspect','Environment','Check service identity','/status','inspect','Compare the test release and the status service without requesting a wallet.'],
   ['status.download','Environment','Prepare a diagnostic report','/status#diagnostics','export','Preview a local summary with no files, accounts or transaction data.'],
-  ...tools.map(tool=>['lab.'+tool.key,'Lab',tool.title,'/lab#'+tool.key,'inspect',tool.intro]),
+  ...hostedTools.map(tool=>['lab.'+tool.key,'Lab',tool.title,'/lab#'+tool.key,'inspect',tool.intro]),
 ]
 const blocked = [
   ['build.silver','Build','Compile SilverScript or Argent','/build','compile','A reviewed compiler for the selected environment is required. Edit the source here or take a copy to an isolated compiler.',all],
