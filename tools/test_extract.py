@@ -51,6 +51,17 @@ class ExtractionTests(unittest.TestCase):
         self.assertEqual(self.refresh(), 0)
         self.assertEqual(extract.read(self.root, "docs/protocol-lab.md"), b"updated guide")
 
+    def test_default_comparison_reports_unapplied_files_without_writing(self):
+        self.refresh()
+        name = "frontend/test-app/lab/check-lab.mjs"
+        original = extract.read(self.root, name)
+        self.files[name] = original + b"\n"
+        with patch.object(extract, "prepare", return_value=self.files):
+            with self.assertRaisesRegex(ValueError, "check-lab.mjs"):
+                extract.extract(self.root.parent / "source", self.root)
+        self.assertEqual(extract.read(self.root, name), original)
+        extract.verify(self.root)
+
     def test_refuses_linked_source_or_destination_and_changed_notice(self):
         target = self.root / "LICENSE"
         target.symlink_to(extract.ROOT / "LICENSE")

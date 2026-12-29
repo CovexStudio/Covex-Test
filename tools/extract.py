@@ -268,14 +268,14 @@ def extract(source, root, apply=False):
              f"Preserving an independent destination change to {name}")
         changes[name] = before
     mapped = manifest(files)
-    if mapped != meta and not apply:
-        raise ValueError("Selected source differs from the saved test source map")
-    if changes and not apply:
-        raise ValueError("Standalone copy differs from the selected source")
+    if not apply and (changes or mapped != meta):
+        names = ", ".join(sorted(changes)) or MANIFEST
+        raise ValueError(f"Compare these files before refreshing the standalone copy. {names}")
     if apply and (changes or mapped != meta):
         need(prepare(source) == files, "Source changed during extraction")
         for name, original in changes.items():
             install(root, name, files[name], original)
+            print(f"Refreshed {name}")
         if mapped != meta:
             install(root, MANIFEST, mapped, meta)
     verify(root)
@@ -313,4 +313,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, ValueError, KeyError) as error:
+        raise SystemExit(f"Source check stopped. {error}") from None

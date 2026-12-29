@@ -345,7 +345,7 @@ export async function checkLab({ newPage, record, out, revision }) {
           await expect(view.locator('.lab-facts')).toContainText(fact)
           await frame(view, out, record, width + '-' + theme + '-' + id)
         }
-        record.checks.push('Lab five tools at ' + width + ' ' + theme)
+        record.checks.push('Lab ' + panels.length + ' tools at ' + width + ' ' + theme)
       } finally { await page.context().close() }
     }
   }
