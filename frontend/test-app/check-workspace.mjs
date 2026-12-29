@@ -216,6 +216,7 @@ async function profiles(page) {
   await byButton(page,'Clear this workspace').click()
   await byButton(page,'Clear drafts and results').click()
   await expect(page.locator('.wk-status')).toContainText('Cleared local drafts')
+  await expect(page.locator('dialog[open]')).toHaveCount(0)
   await expect(page.locator('#review [role=status]')).toHaveCount(0)
   await navigate(page,'/activity')
   await expect(page.locator('.wk-history')).toHaveCount(0)

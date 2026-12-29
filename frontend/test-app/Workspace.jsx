@@ -250,6 +250,9 @@ function Session({route,routeFragment,navigate,environment,network,selectNetwork
       invalidate()
       setScope(initial());setEvents([]);setRows(drafts(network))
       remember(network,null)
+      // invalidate() retired the storage ticket. Close the confirmed dialog
+      // here so the error/abort cleanup cannot keep the whole page inert.
+      close()
       notify('Cleared local drafts and results for '+NETWORKS[network]+'.')
     }catch(error){
       if(current())fail(error instanceof DOMException?'Could not clear this workspace. Check browser storage and retry.':error.message)

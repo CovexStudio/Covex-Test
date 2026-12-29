@@ -12,6 +12,7 @@ const panels = [
   ['journal', 'Current format', 'Read journal', 'Journal layout', 'At byte 288'],
   ['replay', 'Model example', 'Review history', 'Local model replayed', '750'],
   ['observations', 'Disconnected example', 'Check report', 'Connection unconfirmed', 'Disconnected'],
+  ['outputs', 'Output example', 'Review outputs', 'Recorded test outputs', '9007199354740994'],
 ]
 const control = (view, name) => view.getByRole('button', { name, exact: true })
 const frames = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
