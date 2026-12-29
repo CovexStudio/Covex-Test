@@ -1,0 +1,18 @@
+/* The inspector lives on the source side of Design, outside the preview. */
+.wk .et { min-inline-size: 0; border-top: 1px solid var(--line); }
+.wk .et summary { inline-size: fit-content; max-inline-size: 100%; }
+.wk .et[open] { padding-block-end: 1rem; border-bottom: 1px solid var(--line); }
+.et-content, .et-grid, .et-actions { display: grid; min-inline-size: 0; gap: .875rem; }
+.et > .et-content { margin-block-start: .25rem; }
+.et-grid { grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); }
+.et-actions { grid-template-columns: repeat(auto-fit, minmax(min(6.75rem, 100%), 1fr)); gap: .5rem; }
+.et-actions button { padding-inline: .5rem; }
+.et-content > .et-location { margin-block-start: -.4rem; overflow-wrap: anywhere; }
+.et > :is([role=status], [role=alert]) { margin-block-start: .75rem; }
+.et-dialog { scrollbar-gutter: stable; }
+.et-dialog .et-content p { margin-block: .3rem 0; }
+.et-dialog textarea { min-block-size: 5rem; max-block-size: 42dvh; resize: vertical; font-weight: 400; }
+.et-color { display: flex; align-items: end; gap: .5rem; min-inline-size: 0; }
+.et-color label { flex: 1; }
+.et-color input[type=color] { inline-size: 3rem; padding: .2rem; cursor: pointer; }
+.et-dialog .et-delete { color: var(--danger); }

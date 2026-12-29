@@ -1,0 +1,19 @@
+[package]
+name = "covex-tn14-lab"
+edition = "2024"
+rust-version = "1.95"
+version = "0.1.0"
+publish = false
+
+[[bin]]
+name = "covex-tn14-lab"
+path = "src/main.rs"
+
+[dependencies]
+kaspa-consensus-core = { git = "https://github.com/kaspanet/rusty-kaspa.git", rev = "546fd3cde8b0d6c3204818e4ec6d19b0649c3297", version = "=2.3.0-tn14.1" }
+kaspa-txscript = { git = "https://github.com/kaspanet/rusty-kaspa.git", rev = "546fd3cde8b0d6c3204818e4ec6d19b0649c3297", version = "=2.3.0-tn14.1" }
+kaspa-txscript-errors = { git = "https://github.com/kaspanet/rusty-kaspa.git", rev = "546fd3cde8b0d6c3204818e4ec6d19b0649c3297", version = "=2.3.0-tn14.1" }
+serde_json = "1.0"
+sha2 = "0.10.8"
+
+[workspace]

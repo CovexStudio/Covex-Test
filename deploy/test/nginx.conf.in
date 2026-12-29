@@ -1,0 +1,188 @@
+# Standalone, dedicated instance. Never include under the production http {}.
+daemon off;
+worker_processes 1;
+pid @ROOT@/edge/nginx.pid;
+# Routine upstream failure logs can contain referrers or caller addresses.
+# Monitor the redacted status log and the independent health endpoint instead.
+error_log stderr emerg;
+
+events {
+    worker_connections 512;
+}
+
+http {
+    server_tokens off;
+    types {
+        text/html html;
+        text/css css;
+        application/javascript js mjs;
+        application/json json;
+        application/manifest+json webmanifest;
+        text/plain txt;
+        image/svg+xml svg;
+        image/png png;
+        image/webp webp;
+        image/avif avif;
+        image/jpeg jpg jpeg;
+        font/woff2 woff2;
+        font/woff woff;
+    }
+    default_type application/octet-stream;
+    # Exclude addresses, URLs, query strings, referrers, user agents and request bodies.
+    log_format covex_test_redacted '$time_iso8601 $status $body_bytes_sent $request_time';
+    access_log @ROOT@/edge/access.log covex_test_redacted;
+    client_body_temp_path @ROOT@/edge/body;
+    proxy_temp_path @ROOT@/edge/proxy;
+    fastcgi_temp_path @ROOT@/edge/fastcgi;
+    uwsgi_temp_path @ROOT@/edge/uwsgi;
+    scgi_temp_path @ROOT@/edge/scgi;
+    client_max_body_size 1k;
+    client_body_timeout 5s;
+    client_header_timeout 5s;
+    keepalive_timeout 15s;
+    send_timeout 10s;
+    limit_req_zone $binary_remote_addr zone=covex_test_diagnostics:1m rate=8r/s;
+    limit_conn_zone $binary_remote_addr zone=covex_test_clients:1m;
+    limit_req_status 429;
+    limit_conn_status 429;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_tickets off;
+    ssl_session_cache shared:covex_test_tls:1m;
+    proxy_cache off;
+    proxy_store off;
+    gzip off;
+
+    map $uri $covex_test_csp {
+        default "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self' data:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'";
+        /preview.html "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; frame-ancestors @PREVIEW_PARENTS@; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+    }
+    map $uri $covex_test_frame {
+        default DENY;
+        /preview.html SAMEORIGIN;
+    }
+    map "$status:$uri" $covex_test_cache {
+        default "no-store";
+        ~^200:/assets/ "public, max-age=31536000, immutable";
+    }
+    map $http_origin $covex_test_allowed {
+        default 0;
+        "" 1;
+        https://test.covex.studio 1;
+        @LOCAL_ORIGIN@
+    }
+    # Strip any local rehearsal port at the trusted upstream boundary.
+    map $http_origin $covex_test_origin {
+        default "https://test.covex.studio";
+        "" "";
+    }
+    upstream covex_test_service {
+        server unix:@SOCKET@;
+    }
+    server {
+        listen @HTTP@ default_server;
+        server_name _;
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        return 421;
+    }
+    server {
+        listen @HTTPS@ ssl default_server;
+        server_name _;
+        ssl_reject_handshake on;
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        return 421;
+    }
+    server {
+        listen @HTTP@;
+        server_name test.covex.studio;
+        if ($request_uri ~ "^[^?]*(%|//)") { return 400; }
+        if ($http_host !~ "^test\.covex\.studio@HTTP_SUFFIX@$") { return 421; }
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        add_header Referrer-Policy no-referrer always;
+        add_header Cache-Control no-store always;
+        # No query strings or callback data are forwarded through the redirect.
+        return 308 https://test.covex.studio@REDIRECT_SUFFIX@$uri;
+    }
+    server {
+        listen @HTTPS@ ssl;
+        server_name test.covex.studio;
+        ssl_certificate @CHAIN@;
+        ssl_certificate_key @KEY@;
+        root @ROOT@/current/www;
+        limit_conn covex_test_clients 48;
+        add_header X-Covex-Test-Revision "@REVISION@" always;
+        add_header X-Covex-Test-Config "@CONFIG_ID@" always;
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        add_header Referrer-Policy no-referrer always;
+        add_header Strict-Transport-Security "max-age=31536000" always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header X-Frame-Options $covex_test_frame always;
+        add_header Cross-Origin-Opener-Policy same-origin always;
+        add_header Cross-Origin-Resource-Policy same-origin always;
+        add_header Content-Security-Policy $covex_test_csp always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), display-capture=()" always;
+        add_header Cache-Control $covex_test_cache always;
+        if ($ssl_server_name != test.covex.studio) { return 421; }
+        if ($http_host !~ "^test\.covex\.studio@HTTPS_SUFFIX@$") { return 421; }
+        if ($request_uri ~ "^[^?]*(%|//|/\.\.?(?:/|$))") { return 400; }
+        if ($request_method !~ "^(GET|HEAD)$") { return 405; }
+        if ($covex_test_allowed = 0) { return 403; }
+        if ($http_upgrade != "") { return 403; }
+        location ~ ^/api/(health|identity|status)$ {
+            if ($request_method != GET) { return 405; }
+            if ($request_uri != $uri) { return 400; }
+            if ($http_authorization != "") { return 403; }
+            if ($http_cookie != "") { return 403; }
+            if ($http_sec_fetch_site !~ "^(same-origin|none)?$") { return 403; }
+            if ($http_transfer_encoding != "") { return 400; }
+            if ($content_length !~ "^(0)?$") { return 400; }
+            limit_req zone=covex_test_diagnostics burst=24 nodelay;
+            proxy_pass_request_headers off;
+            proxy_pass_request_body off;
+            proxy_set_header Host test.covex.studio;
+            proxy_set_header Origin $covex_test_origin;
+            proxy_set_header Connection close;
+            proxy_http_version 1.1;
+            proxy_connect_timeout 2s;
+            proxy_read_timeout 3s;
+            proxy_send_timeout 3s;
+            proxy_next_upstream off;
+            proxy_hide_header Set-Cookie;
+            proxy_hide_header Cache-Control;
+            proxy_hide_header X-Robots-Tag;
+            proxy_hide_header Referrer-Policy;
+            proxy_hide_header X-Content-Type-Options;
+            proxy_hide_header Content-Security-Policy;
+            proxy_hide_header Access-Control-Allow-Origin;
+            proxy_hide_header Access-Control-Allow-Credentials;
+            proxy_pass http://covex_test_service;
+            proxy_intercept_errors on;
+            error_page 502 504 = @covex_test_offline;
+        }
+        location @covex_test_offline {
+            default_type application/json;
+            return 503 '{"ok":false,"error":"test_service_unavailable"}';
+        }
+        location ~ ^/api(?:/|$) {
+            default_type application/json;
+            return 404 '{"ok":false,"error":"unsupported_test_operation"}';
+        }
+        location = /preview.html {
+            if ($http_sec_fetch_dest != iframe) { return 403; }
+            try_files $uri =404;
+        }
+        location ~ ^/(?:index\.html|covex-test\.svg|manifest\.webmanifest|release\.json|robots\.txt)$ {
+            try_files $uri =404;
+        }
+        location ^~ /assets/ { try_files $uri @previous_test_asset; }
+        location @previous_test_asset {
+            # Only content-addressed assets from verified test releases.
+            root @ROOT@/cache;
+            try_files $uri =404;
+        }
+        location ~ ^/(?:features|build|design|studio|lab|explore|activity|recover|status)?$ {
+            try_files /index.html =503;
+        }
+        location / { return 404; }
+    }
+    @LOCAL_SIBLING@
+}

@@ -1,0 +1,90 @@
+{
+  "schema": "covex-test-v1",
+  "service": "covex-test",
+  "environment": "test",
+  "origin": "https://test.covex.studio",
+  "networks": [
+    "local",
+    "testnet-10",
+    "testnet-14",
+    "simnet"
+  ],
+  "defaultNetwork": "local",
+  "enabledNetworks": [
+    "local"
+  ],
+  "revision": "0123456789abcdef0123456789abcdef01234567",
+  "ok": true,
+  "controls": {
+    "service": "local-only",
+    "signing": false,
+    "broadcast": false,
+    "proving": false
+  },
+  "profiles": [
+    {
+      "id": "local",
+      "mode": "local",
+      "instance": null,
+      "epoch": 1,
+      "status": "ready-locally",
+      "reason": "Local simulation runs in this browser without a wallet or node.",
+      "node": false,
+      "wallet": false,
+      "signing": false,
+      "broadcast": false,
+      "proving": false,
+      "settlement": false,
+      "reset": "none"
+    },
+    {
+      "id": "testnet-10",
+      "mode": "unconfigured",
+      "instance": null,
+      "epoch": 1,
+      "status": "setup-required",
+      "reason": "A verified Testnet 10 node and a separate test wallet are required.",
+      "node": false,
+      "wallet": false,
+      "signing": false,
+      "broadcast": false,
+      "proving": false,
+      "settlement": false,
+      "reset": "none"
+    },
+    {
+      "id": "testnet-14",
+      "mode": "unconfigured",
+      "instance": null,
+      "epoch": 1,
+      "status": "setup-required",
+      "reason": "A verified Testnet 14 node, active rule checks and a separate test wallet are required.",
+      "node": false,
+      "wallet": false,
+      "signing": false,
+      "broadcast": false,
+      "proving": false,
+      "settlement": false,
+      "reset": "none"
+    },
+    {
+      "id": "simnet",
+      "mode": "unconfigured",
+      "instance": null,
+      "epoch": 1,
+      "status": "setup-required",
+      "reason": "Configure an isolated Simnet instance and verify its reset identity first.",
+      "node": false,
+      "wallet": false,
+      "signing": false,
+      "broadcast": false,
+      "proving": false,
+      "settlement": false,
+      "reset": "none"
+    }
+  ],
+  "sources": [
+    "scripts/test-lab-service/manifest.json",
+    "scripts/test-lab-service/README.md"
+  ]
+}

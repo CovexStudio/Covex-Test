@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <title>Covex Test preview</title>
+  <style>
+    :root { color-scheme: dark light; font: 1rem/1.5 system-ui, sans-serif; overflow-wrap: anywhere; }
+    body { margin: 1rem; }
+    button { min-height: 44px; font: inherit; }
+    :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <main></main>
+  <script>
+    'use strict'
+    // No script text is evaluated. A single port receives one bounded render
+    // request. No message can trigger a host action, request, or storage access.
+    const host = 'https://test.covex.studio'
+    const root = document.querySelector('main')
+    const tags = new Set(('article main header footer section nav aside div span p strong em small b i br hr ' +
+      'pre code blockquote figure figcaption h1 h2 h3 h4 h5 h6 time button output label table caption thead tbody ' +
+      'tfoot tr th td dl dt dd ul ol li details summary mark').split(' '))
+    const exact = (obj, names) => obj && !Array.isArray(obj) && typeof obj === 'object' &&
+      Object.keys(obj).sort().join(',') === names
+    const safeText = (value, limit) => typeof value === 'string' && value.length <= limit
+    function check(condition, code = 'instructions') {
+      if (!condition) throw new Error(code)
+    }
+    function style(text) {
+      // No imports, escapes, resource functions, custom protocols or animation.
+      check(!/\\|\/\*|@|(?:url|src|image-set|image|paint|expression)\s*\(|(?:animation|transition)\s*:/i.test(text), 'styles')
+      return text
+    }
+    function render(packet, port) {
+      check(exact(packet, 'css,html,kind,mock,plan') && packet.kind === 'covex-preview-v2')
+      check(safeText(packet.html, 32768) && safeText(packet.css, 16384) && Array.isArray(packet.plan) && packet.plan.length <= 256)
+      check(exact(packet.mock, 'amount,state') && safeText(packet.mock.state, 80) && safeText(packet.mock.amount, 29))
+      const template = document.createElement('template')
+      template.innerHTML = packet.html
+      const ids = new Set()
+      let remaining = 512
+      function copy(source, parent, depth) {
+        check(depth <= 24, 'size')
+        for (const node of source.childNodes) {
+          check(--remaining >= 0, 'size')
+          if (node.nodeType === Node.COMMENT_NODE) continue
+          if (node.nodeType === Node.TEXT_NODE) {
+            parent.append(document.createTextNode(node.data))
+            continue
+          }
+          const tag = node.localName
+          check(tags.has(tag) && node.namespaceURI === 'http://www.w3.org/1999/xhtml', 'markup')
+          const element = document.createElement(tag)
+          for (const { name, value } of node.attributes) {
+            check(value.length <= 1024, 'size')
+            if (name === 'id') {
+              check(/^[A-Za-z][\w-]{0,63}$/.test(value) && !ids.has(value), 'markup')
+              ids.add(value)
+            } else if (name === 'style') {
+              style(value)
+            } else if (tag === 'button' && name === 'type') {
+              check(value === 'button', 'markup')
+            } else {
+              check(['class', 'role', 'title', 'hidden', 'lang', 'dir', 'disabled', 'open'].includes(name) ||
+                /^(?:aria|data)-[a-z][a-z0-9-]{0,47}$/.test(name), 'markup')
+            }
+            element.setAttribute(name, value)
+          }
+          copy(node, element, depth + 1)
+          parent.append(element)
+        }
+      }
+      const tree = document.createDocumentFragment()
+      copy(template.content, tree, 0)
+      check(tree.childNodes.length, 'markup')
+      const sheet = document.createElement('style')
+      sheet.textContent = style(packet.css)
+      document.head.append(sheet)
+      root.replaceChildren(tree)
+
+      const values = new Map()
+      // Members of this map are actual preview nodes, never selectors. A
+      // removed node remains the target of an earlier const and its aliases.
+      // A new query, by contrast, must search the current preview tree.
+      const bindings = new Map()
+      const variable = name => safeText(name, 32) && /^[a-zA-Z][a-zA-Z0-9_]*$/.test(name)
+      function element(selector) {
+        if (Array.isArray(selector)) {
+          const [tag, name] = selector
+          check(selector.length === 2 && tag === 'ref' && variable(name) && bindings.has(name))
+          return bindings.get(name)
+        }
+        check(safeText(selector, 65) && /^[#.][a-zA-Z][\w-]*$/.test(selector))
+        const node = root.querySelector(selector)
+        check(node, 'element')
+        return node
+      }
+      function bounded(value) {
+        check(Number.isSafeInteger(value) || safeText(value, 4096), 'size')
+        return value
+      }
+      let budget = 8192
+      function evaluate(expr, depth = 1) {
+        check(--budget >= 0 && depth <= 16 && Array.isArray(expr) && expr.length >= 2 && expr.length <= 18)
+        const [operation, a, b] = expr
+        if (operation === 'value' && expr.length === 2) return bounded(a)
+        if (operation === 'local' && expr.length === 2 && variable(a)) return bounded(values.get(a))
+        if (operation === 'mock' && expr.length === 2 && (a === 'state' || a === 'amount')) return packet.mock[a]
+        if (operation === 'read' && expr.length === 2) return bounded(element(a).textContent)
+        if (operation === 'plus' && expr.length === 3) return bounded(evaluate(a, depth + 1) + evaluate(b, depth + 1))
+        if (operation === 'template') return bounded(expr.slice(1).map(part => evaluate(part, depth + 1)).join(''))
+        throw new Error('instructions')
+      }
+      function execute(row, nested = false) {
+        check(--budget >= 0 && Array.isArray(row))
+        const [operation, a, b] = row
+        check(row.length === 3)
+        if (!nested && operation === 'bind' && variable(a) && !bindings.has(a) && !values.has(a)) {
+          bindings.set(a, element(b))
+        } else if (operation === 'set' && variable(a) && !bindings.has(a)) values.set(a, evaluate(b))
+        else if (operation === 'count' && variable(a) && Number.isSafeInteger(values.get(a)) && (b === 1 || b === -1)) {
+          values.set(a, bounded(values.get(a) + b))
+        } else if (operation === 'text') element(a).textContent = String(evaluate(b))
+        else if (!nested && ['click', 'onclick'].includes(operation)) {
+          const button = element(a)
+          check(button.localName === 'button' && Array.isArray(b) && b.length > 0 && b.length <= 24, 'button')
+          const handle = () => {
+            try { for (const item of b) execute(item, true) }
+            catch (error) { reject(port, error) }
+          }
+          if (operation === 'onclick') button.onclick = handle
+          else button.addEventListener('click', handle)
+        } else throw new Error('instructions')
+      }
+      for (const command of packet.plan) execute(command)
+      port.postMessage({ outcome: 'rendered' })
+    }
+    function reject(port, error) {
+      root.replaceChildren()
+      const codes = ['markup', 'styles', 'size', 'button', 'element', 'instructions']
+      port.postMessage({ outcome: codes.includes(error.message) ? error.message : 'instructions' })
+      port.close()
+    }
+    if (self !== parent && self.origin === 'null') {
+      const { port1: port, port2: offer } = new MessageChannel()
+      port.onmessage = message => {
+        port.onmessage = null
+        try { render(message.data, port) }
+        catch (error) { reject(port, error) }
+      }
+      parent.postMessage('covex-test-preview-port-v1', host, [offer])
+    }
+  </script>
+</body>
+</html>

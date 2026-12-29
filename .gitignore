@@ -1,0 +1,12 @@
+/frontend/node_modules/
+/frontend/dist-test/
+/frontend/.covex-test-*/
+/frontend/coverage/
+/scripts/tn14-lab/target/
+__pycache__/
+*.pyc
+*.log
+.env
+.env.*
+.venv*/
+*.whl

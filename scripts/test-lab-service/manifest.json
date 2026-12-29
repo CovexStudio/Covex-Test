@@ -1,0 +1,16 @@
+{
+  "schema": "covex-test-v1",
+  "service": "covex-test",
+  "environment": "test",
+  "origin": "https://test.covex.studio",
+  "networks": [
+    "local",
+    "testnet-10",
+    "testnet-14",
+    "simnet"
+  ],
+  "defaultNetwork": "local",
+  "enabledNetworks": [
+    "local"
+  ]
+}

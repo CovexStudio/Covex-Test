@@ -1,0 +1,39 @@
+[Unit]
+Description=Covex Test isolated HTTPS origin
+After=covex-test-diagnostics.service
+ConditionPathExists=@ROOT@/current/nginx.conf
+
+[Service]
+Type=simple
+User=@TEST_EDGE_USER@
+Group=@TEST_READ_GROUP@
+SupplementaryGroups=@TEST_TLS_GROUP@
+WorkingDirectory=@ROOT@/edge
+ExecStartPre=@NGINX@ -t -p @ROOT@/edge/ -c @ROOT@/current/nginx.conf
+ExecStart=@NGINX@ -p @ROOT@/edge/ -c @ROOT@/current/nginx.conf
+Restart=on-failure
+RestartSec=5s
+UMask=0027
+ReadWritePaths=@ROOT@/edge
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+RestrictAddressFamilies=AF_INET AF_UNIX
+RestrictNamespaces=true
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectProc=invisible
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryMax=192M
+CPUQuota=100%
+TasksMax=12
+LimitNOFILE=2048
+TimeoutStopSec=12s
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,24 @@
+{
+  "schema": "covex-test-policy-v1",
+  "service": "local-only",
+  "signing": false,
+  "broadcast": false,
+  "proving": false,
+  "profiles": {
+    "testnet-10": {
+      "epoch": 1,
+      "reset": "none",
+      "suspended": false
+    },
+    "testnet-14": {
+      "epoch": 1,
+      "reset": "none",
+      "suspended": false
+    },
+    "simnet": {
+      "epoch": 1,
+      "reset": "none",
+      "suspended": false
+    }
+  }
+}

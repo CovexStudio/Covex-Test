@@ -1,0 +1,9 @@
+{
+  "host": "test.covex.studio",
+  "httpListen": "<approved-dedicated-origin-ipv4>:<assigned-http-port>",
+  "httpsListen": "<approved-dedicated-origin-ipv4>:<assigned-https-port>",
+  "socket": "<private-runtime-parent>/covex-test/service.sock",
+  "certificate": "<independent-tls-parent>/test.covex.studio/fullchain.pem",
+  "certificateKey": "<independent-tls-parent>/test.covex.studio/privkey.pem",
+  "caFile": "<independent-tls-parent>/test.covex.studio/ca.pem"
+}
