@@ -24,6 +24,18 @@ Both build commands write only `frontend/dist-test`. The release builder checks 
 
 The test service accepts only fixed public requests. The [operator guide](../deploy/test/README.md) covers private rehearsal, package identity checks, failure handling and rollback. Keep the production comparison artifacts, TLS fixtures, operator policies and evidence outside this checkout. See the [service guide](../scripts/test-lab-service/README.md) for reset handling and the [Lab guide](protocol-lab.md) for the optional native tools.
 
+## Rehearse the built artifact
+
+On Linux with unprivileged user namespaces, Python 3.12, OpenSSL and nginx, run these checks from the repository root after building the exact clean commit. Both commands require an isolated network namespace containing only loopback.
+
+```sh
+unshare -Urn bash -eu -c 'ip link set lo up
+python3 -IB scripts/test-host-check.py
+python3 -IB tools/rehearse.py'
+```
+
+The first command exercises deployment contracts with disposable fixtures. The second packages the actual test frontend twice, checks the archive against the selected commit and confirms a failed first start returns to an empty target. It then starts the same build with its read-only local service and compares all served routes, identities and assets twice. The temporary origin and its local TLS material are removed when the command exits. Public availability and external network readiness require separate verification.
+
 ## Reconcile a reviewed Covex source change
 
 Only a maintainer refreshing the shared sources needs a second checkout. Point `SOURCE` to the reviewed local Covex tree. The first command compares the managed files without modifying either checkout. For an intentional source change, inspect the upstream differences before applying them.

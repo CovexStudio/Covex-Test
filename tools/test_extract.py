@@ -82,7 +82,7 @@ class ExtractionTests(unittest.TestCase):
         self.assertNotIn("frontend/src/App.jsx", names)
         self.assertNotIn("frontend/package.json", names)
         self.assertNotIn("frontend/package-lock.json", names)
-        self.assertTrue(all(name.startswith("frontend/" ) for name in extract.GENERATED))
+        self.assertTrue(all(name.startswith("frontend/") for name in extract.GENERATED))
         test = self.files["frontend/test-app/lab/Lab.test.jsx"].decode()
         for name in extract.HOSTED_REQUIRED:
             self.assertIn(name, test)
