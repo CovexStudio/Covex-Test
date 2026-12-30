@@ -1,3 +1,4 @@
+import { EDITOR_REDEEM_LIMIT, visitInstructions } from './rawInstruction.js';
 import { opcodeReadiness } from './opcodePolicy.js';
 // A redeem script Kaspa can lock, pasted as hex. This is not a SilverScript
 // compile and it does not build a proof. The lock is the P2SH commitment
@@ -18,7 +19,7 @@ function bytesToHex(bytes) {
 
 // This is the editor's limit. The site rail and genesis record share it.
 // Kaspa separately meters the entire signature script, including the witness.
-export const EDITOR_REDEEM_LIMIT = 10_000;
+export { EDITOR_REDEEM_LIMIT };
 const instructionSet = new Map(ATLAS.opcodes.table.map(row => [row.byte, row]));
 
 function scan(scriptHex, checkPolicy) {
@@ -26,39 +27,22 @@ function scan(scriptHex, checkPolicy) {
   if (!hex || hex.length % 2 !== 0 || !/^[0-9a-f]+$/.test(hex)) {
     return { error: 'Use an even number of hexadecimal digits for a Kaspa script.' };
   }
-  const bytes = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < bytes.length; i += 1) bytes[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
   const found = [];
-  const view = new DataView(bytes.buffer);
-  for (let i = 0; i < bytes.length;) {
-    const start = i;
-    const op = bytes[i++];
+  const result = visitInstructions(hex, (op, start) => {
     if (checkPolicy) {
       const row = instructionSet.get(op);
       if (op === 0xa6) {
-        return { error: 'Unsupported Kaspa opcode 0xa6 at byte ' + start + '. ' + opcodeReadiness(op,'compile').reason };
+        return 'Unsupported Kaspa opcode 0xa6 at byte ' + start + '. ' + opcodeReadiness(op,'compile').reason;
       }
       if (!row?.engine_executable) {
         const why = row?.class === 'disabled' ? 'disabled' : row?.class === 'always-illegal' ? 'always illegal' : 'unassigned';
-        return { error: 'Unsupported Kaspa opcode ' + (row?.name || 'unknown') + ' (0x' + op.toString(16).padStart(2, '0') +
-          ') at byte ' + start + '. This instruction is ' + why + '. Use an enabled opcode or push the value as data.' };
+        return 'Unsupported Kaspa opcode ' + (row?.name || 'unknown') + ' (0x' + op.toString(16).padStart(2, '0') +
+          ') at byte ' + start + '. This instruction is ' + why + '. Use an enabled opcode or push the value as data.';
       }
     }
     found.push(op);
-    if (op < 1 || op > 0x4e) continue;
-    const width = op <= 75 ? 0 : 2 ** (op - 0x4c);
-    if (i + width > bytes.length) {
-      return { incomplete: true, error: 'Incomplete data push at byte ' + start + '. Provide a ' + width + '-byte little-endian length.' };
-    }
-    const n = width === 4 ? view.getUint32(i, true) : width === 2 ? view.getUint16(i, true) : width === 1 ? bytes[i] : op;
-    i += width;
-    if (n > bytes.length - i) {
-      return { incomplete: true, error: 'Incomplete data push at byte ' + start + '. Expected ' + n + ' bytes, found ' +
-        (bytes.length - i) + '. Check the length or supply the missing data.' };
-    }
-    i += n;
-  }
-  return { found };
+  });
+  return result.ok ? { found } : result;
 }
 
 /** Decode every instruction boundary, including disabled bytes, for disassembly. */

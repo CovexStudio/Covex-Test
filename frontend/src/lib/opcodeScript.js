@@ -76,10 +76,8 @@ export function fragmentHex(row) {
   return bytesToHex(opcodeFragment(row));
 }
 
-function hexScript(code) {
-  const hex = normalizeScriptHex(code);
-  if (!/^[0-9a-f]*$/.test(hex) || hex.length % 2 !== 0) return null;
-  return hex;
+export function instructionTokens() {
+  return /[\s,]+|\/\/[^\n]*|#[^\n]*|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|<[^>\n]*>|0[xX][0-9a-fA-F]+|-?\d+|[A-Za-z_][A-Za-z0-9_]*(?::[a-fA-F0-9]*)?|./g;
 }
 
 /** The whole buffer is redeem hex, not opcode names. */
@@ -92,19 +90,48 @@ export function isRawRedeemHex(source) {
   return /^[0-9a-fA-F]+$/.test(compact) && compact.length % 2 === 0;
 }
 
-/**
- * Append when the editor is already redeem hex. An empty editor, a
- * SilverScript buffer, or opcode words start or continue a readable script.
- */
+// Validate the full prefix, exact bytes and resulting instruction boundary.
+// This path is shared by the picker, shortcuts and raw editor. Only the
+// existing bytes decide which instruction is being edited.
+const byByte = new Map(EXECUTABLE_OPCODES.map(op => [op.byte,op]));
+export function opcodeSuffix(text, row) {
+  const permitted = byByte.get(row?.byte);
+  const policy = opcodeReadiness(row?.byte,'author');
+  if (!policy.allowed) return {error:policy.reason};
+  if (typeof text !== 'string' || !permitted || permitted.hex !== row.hex || permitted.name !== row.name) {
+    return {error:'This byte is for inspection only. Your script is unchanged.'};
+  }
+  if (/^\s*(?:pragma\s+silverscript\b|contract\s+\w+)/im.test(text)) {
+    return {error:'This looks like SilverScript. Copy it to Source before adding opcodes here.'};
+  }
+  const raw = isRawRedeemHex(text);
+  const empty = !text.replace(/(?:#|\/\/)[^\r\n]*/g,'').trim();
+  const before = empty ? {hex:''} : resolveKaspaScript(text);
+  if (before.error) return {error:before.error};
+  if (!empty && !walkOpcodes(before.hex)) {
+    return {error:'Complete the final data push before adding an opcode. Your script is unchanged.'};
+  }
+  let hex = fragmentHex(permitted), word = permitted.name, nonminimal;
+  if (row.payload !== undefined) {
+    const encoded = encodeDataPush(permitted.byte,row.payload);
+    if (encoded.error) return encoded;
+    hex = bytesToHex(encoded.bytes);
+    nonminimal = encoded.nonminimal;
+    word += ':' + row.payload;
+  }
+  const suffix = raw ? hex : (text && !text.endsWith('\n') ? '\n' : '') + word + '\n';
+  const after = resolveKaspaScript(text + suffix);
+  if (after.error || after.hex !== before.hex + hex || !walkOpcodes(after.hex)) {
+    return {error:after.error || 'Check the current script encoding. Your script is unchanged.'};
+  }
+  return row.payload === undefined ? {suffix} : {suffix, hex, nonminimal};
+}
+
 export function writeOpcode(code, row, lane) {
   const text = String(code || '');
-  if (!opcodeReadiness(row?.byte,'author').allowed) return text;
-  const trimmed = text.trim();
-  if (lane === 'script' && trimmed && isRawRedeemHex(trimmed)) {
-    return hexScript(trimmed) + fragmentHex(row);
-  }
-  if (lane === 'script' && trimmed) return `${text.replace(/\s+$/, '')}\n${row.name}\n`;
-  return `${row.name}\n`;
+  const prefix = lane === 'script' ? text : '';
+  const result = opcodeSuffix(prefix,row);
+  return result.error ? text : prefix + result.suffix;
 }
 
 export function assembleOpcodes(rows) {
@@ -307,7 +334,7 @@ export function decodeKaspaScript(source) {
   }
   // Recognize comments and separators outside strings. Removing them before
   // tokenizing would alter literal bytes and therefore the resulting lock.
-  const token = /[\s,]+|\/\/[^\n]*|#[^\n]*|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|<[^>\n]*>|0[xX][0-9a-fA-F]+|-?\d+|[A-Za-z_][A-Za-z0-9_]*(?::[a-fA-F0-9]+)?|./g;
+  const token = instructionTokens();
   const parts = [];
   let size = 0;
   let match;

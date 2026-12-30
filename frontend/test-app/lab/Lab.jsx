@@ -318,12 +318,13 @@ function Panel({ tool, draft, change, environment, network, profile }) {
   )
 }
 
-export default function Lab({ routeFragment = '', network, environment, navigate, offlineTools, hostedTools }) {
+export default function Lab({ routeFragment = '', network, environment, navigate, offlineTools, hostedTools, guides }) {
   const available = offlineTools || hostedTools || tools
   const base = offlineTools ? '' : '/lab'
   const tool = available.find(item => '#' + item.key === routeFragment) ?? available[0]
   const [drafts, setDrafts] = useState({})
   const slot = network + '/' + tool.key
+  const Guide = guides?.[tool.key]
   const profile = environment.status?.profiles?.find(entry => entry.id === network)
 
   function select(event, path) {
@@ -349,6 +350,7 @@ export default function Lab({ routeFragment = '', network, environment, navigate
         <h1 id="lab-heading">{tool.title.replace('KCC-20', 'KCC‑20')}</h1>
         <p>{tool.intro}</p>
       </header>
+      {Guide && <Guide key={'guide/' + slot} network={network} />}
       <Panel key={slot} {...{ environment, network, profile, tool, change }} draft={drafts[slot] || empty} />
       <p className="lab-privacy">Use public data only. Inputs stay in memory until you leave the Lab. No wallet or node is contacted.</p>
     </section>

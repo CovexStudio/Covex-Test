@@ -5,7 +5,7 @@ import { listDrafts, loadDraft, saveDraftSafely, resetDraftsSafely, freshId, dow
 import { Catalog, Profile, Diagnostics, ActivityLog } from './WorkspaceViews.jsx'
 import { Rules, Interface, Review } from './Workshop.jsx'
 import Lab from './lab/Lab.jsx'
-import { hostedTools } from './lab/extra/hostedTools.js'
+import { hostedGuides, hostedTools } from './lab/extra/hostedTools.js'
 import './projects.css'
 
 const editorTitles={'/build':'Build','/design':'Design','/studio':'Studio'}
@@ -359,7 +359,7 @@ function Session({route,routeFragment,navigate,environment,network,selectNetwork
         {profile}{status}<Diagnostics {...{environment,network,addressShared}}/>
       </>}
     </div>
-    {route==='/lab'&&<Lab hostedTools={hostedTools} {...{routeFragment,network,environment,navigate,theme}}/>}
+    {route==='/lab'&&<Lab hostedTools={hostedTools} guides={hostedGuides} {...{routeFragment,network,environment,navigate,theme}}/>}
     {dialog?.type==='switch'&&<Confirm title={'Select '+NETWORKS[dialog.next]+'?'} close={close}>
       <p>Edits for {NETWORKS[network]} stay in this tab. The selected workspace has separate drafts and results. Switching opens no connection.</p>
       <p>Public network use would disclose contract data. No wallet session or transaction can follow this switch.</p>

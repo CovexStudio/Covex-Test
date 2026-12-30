@@ -27,17 +27,27 @@ function direct(hex, at, width) {
   const n=values.reduceRight((sum,n)=>(sum<<8n)+BigInt(n),0n)
   return negative?-n:n
 }
+const stackOps = new Set([0x69,0x75,0x76,0x7c,0x88,0x9d])
+
+// Availability is limited to this numeric model. Literal size, stack and
+// script checks still apply to every occurrence.
+export function numberModelKind(code) {
+  if (!Number.isInteger(code)) return null
+  if (code===0 || code===0x4f || (code>=0x51 && code<=0x60)) return 'constant'
+  if (code>=1 && code<=4) return 'literal'
+  return unary.has(code) || binary.has(code) || stackOps.has(code) ? 'operation' : null
+}
+
 function instructions(hex, table) {
   need(table.rows.length<=256,'Use up to 256 instructions in the local number model.')
   return table.rows.map(([offset,raw,name])=>{
     const at = Number(offset)
     const code = parseInt(raw,16)
     const step = {at,name,code}
-    if (code===0 || code===0x4f || (code>=0x51 && code<=0x60)) {
-      return {...step,n:code===0?0n:BigInt(code-0x50)}
-    }
-    if (code>=1 && code<=4) return {...step,n:direct(hex,at,code)}
-    need(unary.has(code) || binary.has(code) || [0x69,0x75,0x76,0x7c,0x88,0x9d].includes(code),
+    const kind = numberModelKind(code)
+    if (kind==='constant') return {...step,n:code===0?0n:BigInt(code-0x50)}
+    if (kind==='literal') return {...step,n:direct(hex,at,code)}
+    need(kind==='operation',
       name+' at byte '+at+' needs a different execution engine. Use the Lab to inspect its bytes.')
     return step
   })

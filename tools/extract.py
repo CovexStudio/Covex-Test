@@ -47,11 +47,12 @@ GROUPS = {
     """,
     APP + "lab/": """
         Lab.jsx Lab.test.jsx assets.js check-lab.mjs history.js inspections.test.js
-        lab.css observations.js records.js script.js tools.js
+        lab.css observations.js records.js releaseRules.js script.js tools.js
     """,
     APP + "lab/extra/": """
         assets.test.js check-native.mjs check-vectors.mjs history.test.js hostedTools.js
         nativeComparison.test.js testOutputs.js testOutputs.test.js
+        Rules.jsx check-rules.mjs rules.css release-pins.json releaseRules.test.jsx
     """,
     "deploy/test/": """
         README.md covex-test-diagnostics.service.in covex-test-edge.service.in

@@ -1,0 +1,36 @@
+{
+  "testnet-10": {
+    "revision": "2607c4629fe3eddad4e957247c6955358fc96e04",
+    "bytes": 256,
+    "sha256": "214b76338e69749a30f1262e64f2374b4e1bbb8befb8af75d85b73e0ea69e44e"
+  },
+  "testnet-14": {
+    "revision": "e14645cb9ff99d0d01ad10f3ac5833a7791ee2ff",
+    "bytes": 256,
+    "sha256": "61bad212eaf493324359f74df9370d673ce32793dc1c30784486c36117eaf4c5"
+  },
+  "standalone": {
+    "revision": "546fd3cde8b0d6c3204818e4ec6d19b0649c3297",
+    "bytes": 256,
+    "sha256": "61bad212eaf493324359f74df9370d673ce32793dc1c30784486c36117eaf4c5"
+  },
+  "changes": [
+    "db",
+    "dc",
+    "dd",
+    "e0",
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5"
+  ],
+  "journal320": {
+    "revision": "f3b750e97d1cb073dc0d8c6bd8aead4773e4d33f",
+    "sha256": "8ae7b75becb7a9baa2a37f735b0c191aebdea79de1e70c11854006ad8bb2b871"
+  },
+  "journal352": {
+    "revision": "b8d6de02c754180a66c350e6d882acbfdf4279a3",
+    "sha256": "c969280f70f2c1f79345473a54335da171f1e56fed41be5d32500c4f59307904"
+  }
+}

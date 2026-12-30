@@ -2,11 +2,27 @@ import { inspectScript, SCRIPT_SAMPLE } from './script.js'
 import { inspectAssets, ASSET_SAMPLE, receiveSample } from './assets.js'
 import { inspectJournal, inspectReplay, modelSample, sampleJournal } from './history.js'
 import { inspectObservation, networkSample, observationLimit, wireSample } from './observations.js'
+import { testRelease } from './releaseRules.js'
+
+// A selected test environment is review context only. A journal contains
+// no network identity and a model replay cannot supply one.
+function programReview(report, network) {
+  const release = testRelease(network)
+  const model = report.method === 'offline-model-replay'
+  const method = model ? 'local-credit-model' : 'record-inspection'
+  const scope = model ? 'Local credit model' : 'Local record inspection'
+  return {
+    ...report,
+    facts: { ...report.facts, 'Review scope': scope, 'Network identity': 'Unverified' },
+    references: { ...report.references, ...(release ? { release } : {}),
+      vprog: { method, networkAuthenticated: false, deploymentVerified: false } },
+  }
+}
 
 export const tools = [
   {
     key: 'script', nav: 'Script', title: 'Inspect script bytes', action: 'Decode script',
-    intro: 'See which bytes are instructions, which carry data and which rely on experimental rules.',
+    intro: 'Decode a script to distinguish opcodes from data and compare the rules for Testnet 10 and Testnet 14.',
     main: 'Script hex', hint: 'Use up to 10,000 bytes. Spaces and line breaks are fine.',
     other: 'Native comparison', optional: true, rows: 4,
     help: 'Import the paired Testnet 14 JSON report to compare recorded costs and verdicts.',
@@ -31,19 +47,19 @@ export const tools = [
     other: 'Sequence or reference', optional: true, rows: 3,
     help: 'Use an independently checked 32-byte sequence commitment or a journal reference in JSON.',
     samples: [['Current format', () => [sampleJournal()]], ['Earlier format', () => [sampleJournal(0, 320)]]],
-    inspect: inspectJournal, context: 'Two wire formats',
+    inspect: (raw, reference, context) => programReview(inspectJournal(raw, reference), context?.network), context: 'Two wire formats',
     detail: 'The 352-byte journal adds a deposit script hash before its final field, the lane key. The 320-byte journal has no deposit field.',
     limit: 'A field comparison checks equality only. Authenticate the block and its history separately.',
   },
   {
     key: 'replay', nav: 'Replay', title: 'Replay ordered history', action: 'Review history',
-    intro: 'Trace linked journals or replay an exported Covex model with fictional credits.',
+    intro: 'Check links between vProg journals or replay an exported model with fictional credits.',
     main: 'Journal lines or model JSON', hint: 'Enter 2 to 64 journals, one per line, or open a version 1 offline project.',
     other: 'Final sequence or reference', optional: true, rows: 3,
     help: 'For journals only. Supply a 32-byte final commitment or independent reference JSON to check the program, lane and endpoints.',
     samples: [['Journal example', () => [[sampleJournal(), sampleJournal(1)].join('\n')]],
       ['Model example', () => [modelSample()]]],
-    inspect: inspectReplay, context: 'Two ways to check history',
+    inspect: (raw, reference, context) => programReview(inspectReplay(raw, reference), context?.network), context: 'Two ways to check history',
     detail: 'Journal review compares the state and lane between each pair of records. A model replay rebuilds the local program and checks the ordered actions against its checkpoint.',
     limit: 'Neither path runs an upstream guest, verifies a proof or establishes payment. A missing interval needs its original records.',
   },

@@ -1,3 +1,4 @@
+import { visitInstructions } from './rawInstruction.js';
 // A byte-level admission check only. Whole-program execution, fees, live
 // inputs, wallet approval and recovery checks are independent requirements.
 // Deliberately independent of the Atlas, future branch and site configuration.
@@ -44,23 +45,12 @@ export function assertOpcodeOperation(scriptHex, context) {
     throw new Error('Provide the complete script as hexadecimal bytes within the script limit.');
   }
   if (readOnly.has(operation)) return;
-  const length = scriptHex.length / 2;
-  const read = offset => Number.parseInt(scriptHex.slice(2*offset, 2*offset+2),16);
-  for (let cursor = 0; cursor < length;) {
-    const start = cursor;
-    const byte = read(cursor++);
+  const result = visitInstructions(scriptHex, (byte, offset) => {
     const status = admission(byte,operation);
     if (status === 'historical' || status === 'unsupported') {
-      throw new Error('Unsupported Kaspa opcode 0x' + byte.toString(16).padStart(2,'0') +
-        ' at byte ' + start + '. ' + opcodeReadiness(byte,operation).reason);
+      return 'Unsupported Kaspa opcode 0x' + byte.toString(16).padStart(2,'0') +
+        ' at byte ' + offset + '. ' + opcodeReadiness(byte,operation).reason;
     }
-    if (byte < 1 || byte > 0x4e) continue;
-    const width = byte <= 75 ? 0 : 2 ** (byte - 0x4c);
-    const incomplete = () => new Error('Incomplete data push at byte ' + start + '. Check the length and data.');
-    if (width > length - cursor) throw incomplete();
-    let size = width ? 0 : byte;
-    for (let i=0; i<width; ++i) size += read(cursor++) * 256 ** i;
-    if (size > length - cursor) throw incomplete();
-    cursor += size;
-  }
+  });
+  if (!result.ok) throw new Error(result.error);
 }

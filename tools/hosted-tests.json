@@ -247,5 +247,24 @@
     "Public test wallet integration boundaries discloses only address-sharing status and never exports an account or added authority",
     "Public test wallet integration boundaries invalidates an address on extension account change, service suspension and view teardown",
     "Public test wallet integration boundaries only exempts the quoted test origin as an exact, case-sensitive token"
+  ],
+  "test-app/lab/extra/releaseRules.test.jsx": [
+    "Complete pinned opcode inventory detects an independent field at every position of the two published journal layouts",
+    "Complete pinned opcode inventory finds differences, raw bytes and aliases and never substitutes on a miss",
+    "Complete pinned opcode inventory matches the actual numeric model and the separate command allowlist across all byte positions",
+    "Complete pinned opcode inventory reproduces the independently extracted name, reservation and activation digest for every byte",
+    "Shared instruction boundaries preserves local policy refusals for every experimental instruction even with valid test names",
+    "Shared instruction boundaries uses the pinned visitor to preserve exact payloads, encodings and offsets at all push widths",
+    "never selects release defaults for a missing or unsupported network",
+    "testnet-10 release references keeps both journal formats, linked history and model replay separate from deployment",
+    "testnet-10 release references keeps the native receipt pin distinct from the test release",
+    "testnet-10 release references makes the missing guest, proof and settlement steps visible without authorizing them",
+    "testnet-10 release references names the selected release and distinguishes assigned instructions from data and unused slots",
+    "testnet-10 release references shows a searchable release comparison and model boundaries without running an example",
+    "testnet-14 release references keeps both journal formats, linked history and model replay separate from deployment",
+    "testnet-14 release references keeps the native receipt pin distinct from the test release",
+    "testnet-14 release references makes the missing guest, proof and settlement steps visible without authorizing them",
+    "testnet-14 release references names the selected release and distinguishes assigned instructions from data and unused slots",
+    "testnet-14 release references shows a searchable release comparison and model boundaries without running an example"
   ]
 }

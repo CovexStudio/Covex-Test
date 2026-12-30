@@ -3,7 +3,7 @@
 import { NETWORKS } from './environment.js'
 import { hostedTools } from './lab/extra/hostedTools.js'
 export const version='covex.test.catalog.v1'
-const local='Ready locally', setup='Setup required', planned='Awaiting protocol support'
+const local='Ready locally', setup='Setup required', planned='Unverified in Covex'
 const all=Object.keys(NETWORKS)
 const nets=all.filter(k=>k!=='local')
 export const availability = [local,'Ready on testnet',setup,'Temporarily unavailable',planned]
@@ -36,9 +36,9 @@ const blocked = [
   ['wallet.payment','Wallet','Review test funding','/activity#review','pay-test','Test funding requires a supported provider and a fresh fee review. Compare the output totals locally.'],
   ['assets.move','Assets','Move a test asset','/lab#assets','asset-transfer','The asset contract, permissions, source outputs and validator must all be verified. Inspect a proposed state change locally.'],
   ['assets.link','Assets','Update linked contracts','/lab#assets','link-test','Verify the complete transaction and all required continuations against compatible contracts.'],
-  ['program.guest','Programs','Run a compatible guest','/lab#replay','guest-replay','A matching deployment, complete authenticated history and a supported runtime are required. Review a local checkpoint instead.',['testnet-10','simnet']],
-  ['program.proof','Programs','Verify a proof','/lab#journal','proof-check','An independently reviewed verifier and supported proof format must be available. Check the journal structure locally.',nets,planned],
-  ['program.settlement','Programs','Check enforceable settlement','/lab#journal','settlement-review','Settlement needs an enforceable contract, authenticated output state and active network rules.',nets,planned],
+  ['program.guest','Programs','Run a vProg guest','/lab#replay','guest-replay','A matching deployment, authenticated history and a compatible runtime are required. You can replay a local model here.',nets,planned],
+  ['program.proof','Programs','Verify a vProg proof','/lab#journal','proof-check','An independently reviewed verifier and supported proof format must be available. Check the journal structure locally.',nets,planned],
+  ['program.settlement','Programs','Check vProg settlement','/lab#journal','settlement-review','Settlement needs an enforceable contract, authenticated output state and active network rules.',nets,planned],
 ]
 
 function entry([id,area,title,route,operation,purpose,targets=all,status=local]) {
