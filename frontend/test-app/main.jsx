@@ -5,6 +5,7 @@ import {
   NETWORKS, ROUTES, THEME_KEY, WARNING, checkService, parseRoute, trustedPage, verifyPage,
 } from './environment.js'
 import { createOperationScope } from './eligibility.js'
+import TestWalletAccess from './TestWalletAccess.jsx'
 import './workspace.css'
 
 const REVISION = import.meta.env.COVEX_TEST_REVISION
@@ -105,6 +106,12 @@ export default function Shell({ Workspace, initialLocation }) {
   const exportSource = useRef(null)
   const [hasExport, setHasExport] = useState(false)
   const [exportError, setExportError] = useState(false)
+  const [addressShared, setAddressShared] = useState(false)
+  const networkSwitch = useRef(null)
+  const registerNetworkSwitch = useCallback(handler => {
+    networkSwitch.current = handler
+    return () => { if (networkSwitch.current === handler) networkSwitch.current = null }
+  }, [])
   const menu = useRef(null)
   const leave = useRef(null)
   const diagnostics = useEnvironment()
@@ -129,6 +136,7 @@ export default function Shell({ Workspace, initialLocation }) {
     if (typeof id !== 'string' || !Object.hasOwn(NETWORKS, id)) return false
     if (id === network) return true
     operations.retire()
+    setAddressShared(false)
     setNetwork(id)
     return true
   }, [network, operations])
@@ -171,7 +179,7 @@ export default function Shell({ Workspace, initialLocation }) {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
-    document.querySelector('meta[name=theme-color]').content = theme === 'light' ? '#f5f7fb' : '#0c111a'
+    document.querySelector('meta[name=theme-color]').content = theme === 'light' ? '#fafbf9' : '#000000'
   }, [theme])
 
   function toggleTheme() {
@@ -200,7 +208,17 @@ export default function Shell({ Workspace, initialLocation }) {
     suspended: 'Service paused',
     stale: 'Refresh status',
   }[environment.service]
-  const themeSwitch = <button type="button" className="tc-plain" onClick={toggleTheme}>{theme === 'dark' ? 'Light' : 'Dark'} mode</button>
+  const themeSwitch = (
+    <button type="button" className="tc-icon tc-theme" onClick={toggleTheme}
+      aria-label={theme === 'dark' ? 'Light mode' : 'Dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {theme === 'dark'
+          ? <><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></>
+          : <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />}
+      </svg>
+    </button>
+  )
   const back = <button type="button" className="tc-plain" onClick={confirmLeave}>Back to Covex</button>
 
   return (
@@ -209,38 +227,57 @@ export default function Shell({ Workspace, initialLocation }) {
         event.preventDefault()
         document.getElementById('test-workspace').focus()
       }}>Skip to workspace</a>
-      <section className="tc-band" aria-label="Test environment">
-        <div className="tc-width">
-          <p>{WARNING}</p>
-          <div className="tc-states" role="status">
-            <span className="tc-context" aria-hidden="true">Test</span>
-            <strong>{NETWORKS[network]}</strong>
-            <span>{network === 'local' ? 'No node' : 'Disconnected'}</span>
-            <span>No wallet</span>
-            {serviceLabel && <a href="/status">{serviceLabel}</a>}
-          </div>
-        </div>
-      </section>
       <header className="tc-header tc-width">
-        <a href="/" className="tc-brand">
-          <img width="33" height="36" src={mark} alt="" />
-          <span>Covex <strong>Test</strong></span>
+        <a href="/" className="tc-brand" aria-label="Covex Test">
+          <img width="30" height="33" src={mark} alt="" />
+          {/* The two letter outlines from the Covex wordmark, using the existing test mark and theme. */}
+          <svg className="tc-wordmark" aria-hidden="true" viewBox="92 23 209 34" width="106" height="18" fill="currentColor">
+            <path fillRule="evenodd" d="M 99 23 L 113 23 L 120 30 L 120 35 L 113 35 L 113 32 L 111 30 L 101 30 L 99 32 L 99 48 L 102 51 L 110 51 L 113 48 L 113 45 L 120 45 L 120 51 L 114 57 L 98 57 L 92 50 L 92 30 Z M 145 23 L 159 23 L 166 30 L 166 50 L 160 57 L 144 57 L 138 51 L 138 29 Z M 182 23 L 189 23 L 197.5 49.2727 L 206 23 L 213 23 L 202 57 L 193 57 Z M 147 30 L 157 30 L 159 32 L 159 48 L 157 51 L 147 51 L 145 49 L 145 32 Z" />
+            <path className="tc-letters" d="M 231 23 L 254 23 L 254 24 L 255 24 L 255 28 L 254 28 L 254 30 L 238 30 L 238 37 L 252 37 L 252 43 L 238 43 L 238 51 L 254 51 L 254 54 L 255 54 L 255 56 L 254 56 L 254 57 L 231 57 Z M 272 23 L 279 23 L 286.5 34.5909 L 294 23 L 301 23 L 290 40 L 301 57 L 294 57 L 286.5 45.4091 L 279 57 L 272 57 L 283 40 Z" />
+          </svg>
+          <span><span className="tc-sr">Covex </span>Test</span>
         </a>
         <RouteLinks route={route} />
         <div className="tc-actions">
-          {themeSwitch}
           {back}
-          <button type="button" className="tc-menu-trigger" aria-haspopup="dialog" aria-controls="tc-menu"
-            onClick={() => menu.current.showModal()}>Menu</button>
+          {themeSwitch}
+          <div className="tc-wallet">
+            <TestWalletAccess network={network} environment={environment} onSharing={setAddressShared} />
+          </div>
+          <button type="button" aria-label="Menu" className="tc-icon tc-menu-trigger" aria-haspopup="dialog" aria-controls="tc-menu"
+            onClick={() => menu.current.showModal()}>
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.6"
+              strokeLinecap="round" aria-hidden="true"><path d="M3 4h12M3 9h12M3 14h12" /></svg>
+          </button>
         </div>
       </header>
+      <section className="tc-band" aria-label="Test environment">
+        <div className="tc-width">
+          <p>{WARNING}</p>
+          <div className="tc-network">
+            {route !== '/status' && (
+              <select aria-label={route === '/features' ? 'Workspace environment' : 'Environment'} value={network}
+                onChange={event => networkSwitch.current?.(event.target.value)}>
+                {Object.entries(NETWORKS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+              </select>
+            )}
+            <div className="tc-states" role="status">
+              <span className="tc-sr" aria-hidden="true">Test</span>
+              <strong className={route === '/status' ? undefined : 'tc-sr'}>{NETWORKS[network]}</strong>
+              <span>No node</span>
+              <span>{addressShared ? 'Address shared' : 'No wallet'}</span>
+              {serviceLabel && <a href="/status">{serviceLabel}</a>}
+            </div>
+          </div>
+        </div>
+      </section>
       <dialog id="tc-menu" ref={menu} className="tc-dialog" aria-label="Workspace menu">
         <button type="button" className="tc-close" onClick={() => menu.current.close()}>Close</button>
         <RouteLinks route={route} />
         {back}
       </dialog>
       <main id="test-workspace" className="tc-width" tabIndex={-1}>
-        <Workspace {...{ route, routeFragment, navigate, environment, network, selectNetwork, registerExport, theme }} />
+        <Workspace {...{ route, routeFragment, navigate, environment, network, selectNetwork, registerNetworkSwitch, registerExport, theme, addressShared }} />
       </main>
       <dialog ref={leave} className="tc-dialog" aria-labelledby="tc-leave-title" aria-describedby="tc-leave-info">
         <h2 id="tc-leave-title">Open Covex?</h2>

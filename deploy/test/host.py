@@ -30,6 +30,9 @@ STATIC = {'index.html','manifest.webmanifest','covex-test.svg','release.json','r
 MAX_FILE, MAX_TOTAL, MAX_COUNT = 16<<20, 96<<20, 1024
 REV, SHA = r'[0-9a-f]{40}', r'[0-9a-f]{64}'
 ASSET = re.compile(r'assets/[a-zA-Z0-9_][a-zA-Z0-9_.-]*-[a-zA-Z0-9_-]{8,}\.(css|js|mjs|svg|png|jpg|jpeg|webp|avif|woff|woff2)')
+# Only the standalone test wallet literal used by the consent dialog. Keep
+# the protected hostname check intact for every other asset and URL shape.
+TEST_WALLET_LITERAL = re.compile(rb"""(^|[\s=(:,;{\[])(["'`])https://test-wallet\.covex\.studio\2(?=$|[\s,;:)\]}])""")
 REJECT = re.compile(rb'(?i)(?:api|wallet|staging)\.covex\.studio|wss?://|sourceMappingURL\s*=|'
                     rb'/api/(?:broadcast|tier-intents|paid-status|profile|platform)/?|'
                     rb'covex\.offline\.inventory\.v1|navigator\.serviceWorker\.register|-----BEGIN [^-\r\n]*PRIVATE KEY-----')
@@ -156,7 +159,8 @@ def validate(files, revision, *, local=False):
         require(0<len(data)<=MAX_FILE,'invalid artifact size')
         if name.endswith(('.html','.js','.mjs','.json','.webmanifest','.svg','.css')):
             data.decode('utf-8')
-            require(not REJECT.search(data),'forbidden production dependency, secret or worker in '+name)
+            inspected=TEST_WALLET_LITERAL.sub(rb'\1',data) if name.endswith(('.js','.mjs')) else data
+            require(not REJECT.search(inspected),'forbidden production dependency, secret or worker in '+name)
     require(encode(decode(files['release.json']))==encode(dict(BASE,ok=True,revision=revision)),
             'test identity or revision mismatch')
     require(len(files['manifest.webmanifest'])<=8192 and len(files['release.json'])<=8192,
@@ -587,6 +591,7 @@ def health(root,rid):
                 headers.get('X-Robots-Tag')=='noindex, nofollow' and
                 headers.get('Cache-Control')=='no-store' and not headers.get('Set-Cookie') and
                 headers.get('Referrer-Policy')=='no-referrer' and
+                headers.get('Cross-Origin-Opener-Policy')==('same-origin-allow-popups' if path in PAGES else 'same-origin') and
                 headers.get('Content-Security-Policy'),'origin policy or status mismatch at '+path)
         if path in (*API_ROUTES,'/release.json','/manifest.webmanifest'):
             mime='application/manifest+json' if path=='/manifest.webmanifest' else 'application/json'

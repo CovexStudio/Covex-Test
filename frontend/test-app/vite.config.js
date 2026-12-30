@@ -30,7 +30,10 @@ export function allowedModule(id) {
 
 export function forbiddenContent(text) {
   if (text.includes('covex.offline.inventory.v1')) return true
-  return /(?:api|wallet|staging)\.covex\.studio|wss?:\/\/|sourceMappingURL\s*=|\/api\/(?:broadcast|tier-intents|paid-status|profile|platform)|serviceWorker\.register|covex:studio-vprog:|-----BEGIN [^-\r\n]*PRIVATE KEY-----/i.test(text)
+  // The separate, approved test wallet origin is the only permitted literal.
+  // Never strip a subdomain, another port, a URL suffix, or an unquoted name.
+  const content = text.replace(/(^|[\s=(:,;{[])(["'`])https:\/\/test-wallet\.covex\.studio\2(?=$|[\s,;:)\]}])/g, '$1')
+  return /(?:api|wallet|staging)\.covex\.studio|wss?:\/\/|sourceMappingURL\s*=|\/api\/(?:broadcast|tier-intents|paid-status|profile|platform)|serviceWorker\.register|covex:studio-vprog:|-----BEGIN [^-\r\n]*PRIVATE KEY-----/i.test(content)
 }
 
 export function testConfig(revision, mode) {

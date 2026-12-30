@@ -63,6 +63,28 @@ class HostChecks(unittest.TestCase):
             blob=host.pack(dist)
         return host.plan(self.root,self.config,blob,host.digest(blob),rev,local=True,sibling=self.sibling)
 
+    def test_test_wallet_is_an_exact_js_origin_literal(self):
+        js=self.dist/'assets/main-G8oRL123.js'
+        origin=b'https://test-wallet.covex.studio'
+        for mark in (b'"',b"'",b'`'):
+            js.write_bytes(b'const endpoint='+mark+origin+mark+b';')
+            self.plan_for_asset(js)
+        for bad in (origin,b'https://wallet.covex.studio',b'https://extra.test-wallet.covex.studio',
+                    origin+b'.example',origin+b':8443',origin+b'/other',origin+b'?extra',
+                    origin+b'#fragment',b'http://test-wallet.covex.studio'):
+            js.write_bytes(b'let x='+bad+b';' if bad==origin else b'let x="'+bad+b'";')
+            with self.subTest(bad=bad),self.assertRaisesRegex(ValueError,'forbidden production'):
+                self.plan_for_asset(js)
+        for bad in (b'"'+origin+b"'",b'tag`'+origin+b'`',b'"'+origin+b'";let y="wallet.covex.studio"'):
+            js.write_bytes(bad)
+            with self.subTest(bad=bad),self.assertRaisesRegex(ValueError,'forbidden production'):
+                self.plan_for_asset(js)
+
+    def plan_for_asset(self,js):
+        self.assertTrue(js.is_file())
+        blob=host.pack(self.dist)
+        return host.plan(self.root,self.config,blob,host.digest(blob),self.revision,local=True,sibling=self.sibling)
+
     def test_cli_dry_run_and_local_handshake(self):
         private=self.root.parent
         bundle=private/'covex-test-check.tar.gz'

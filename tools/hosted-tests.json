@@ -224,5 +224,28 @@
     "source compiler and bounded public number model steps through OpDup OpAdd 8 OpNumEqual starting at 4",
     "source compiler and bounded public number model steps through OpVerify 1 starting at 0",
     "source compiler and bounded public number model uses the editor assembler, records exact bytes and keeps compilation separate"
+  ],
+  "test-app/header.test.jsx": [
+    "Test header and introduction groups the optional wallet action with the theme and mobile menu without inventing access",
+    "Test header and introduction preserves direct native actions and a single feature search in the local workspace",
+    "Test header and introduction uses the existing confirmed network change without trusting links"
+  ],
+  "test-app/testWallet.test.jsx": [
+    "Explicit test address access blocks stale, paused, reset or mismatched status before provider discovery",
+    "Explicit test address access does not open a wallet outside a verified top-level page or without a deliberate choice",
+    "Explicit test address access does not request access if the extension closes while registering the observer",
+    "Explicit test address access does not restore a canceled or displaced pending approval",
+    "Explicit test address access handles a blocked, closed, declined, changed or interrupted approval without silently changing method",
+    "Explicit test address access never requests a connection from wallets outside the reviewed read-only contract",
+    "Explicit test address access refuses a response that no longer names the account presented by the extension",
+    "Explicit test address access renders only the two supported test targets and never inspects a provider while rendering",
+    "Explicit test address access requires the exact popup, nonce, origin, network and sequence on testnet-10",
+    "Explicit test address access requires the exact popup, nonce, origin, network and sequence on testnet-14",
+    "Explicit test address access revokes changed or late extension results without keeping an address, leaking errors or retrying",
+    "Explicit test address access shares one public address through the requested extension on testnet-10",
+    "Explicit test address access shares one public address through the requested extension on testnet-14",
+    "Public test wallet integration boundaries discloses only address-sharing status and never exports an account or added authority",
+    "Public test wallet integration boundaries invalidates an address on extension account change, service suspension and view teardown",
+    "Public test wallet integration boundaries only exempts the quoted test origin as an exact, case-sensitive token"
   ]
 }

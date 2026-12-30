@@ -37,7 +37,8 @@ GROUPS = {
     "": "LICENSE docs/protocol-lab.md",
     "frontend/": "eslint.config.js " + " ".join(SHARED),
     APP: """
-        ElementTools.jsx TestPreview.jsx Workshop.jsx Workspace.jsx WorkspaceViews.jsx
+        ElementTools.jsx TestPreview.jsx TestWalletAccess.jsx Workshop.jsx Workspace.jsx WorkspaceViews.jsx
+        check-test-wallet.mjs header.test.jsx testWallet.js testWallet.test.jsx
         build.mjs catalog.js catalog.test.js check-elements.mjs check-shell.mjs check-workspace.mjs
         drafts.js drafts.test.js elementTools.css elementTools.js elementTools.test.js
         eligibility.js eligibility.test.js environment.js environment.test.js index.html

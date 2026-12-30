@@ -1,4 +1,4 @@
-/* This entry point shares only the original type files and the Covex mark. */
+/* This entry point shares the original type files, mark and letter outlines. */
 @font-face {
   font-family: Inter;
   src: url('../public/fonts/inter-400-900-latin.woff2') format('woff2');
@@ -14,17 +14,17 @@
 
 :root {
   color-scheme: dark;
-  --bg: #07090c;
-  --surface: #11151c;
-  --text: #f3f5fa;
-  --muted: #a7b0be;
-  --accent: #b6bfff;
-  --mint: #5de7ca;
-  --line: #303844;
+  --bg: #000;
+  --surface: #0c1116;
+  --text: #f6f7f8;
+  --muted: #b8c5cc;
+  --accent: #49eacb;
+  --mint: #49eacb;
+  --line: #273137;
   --danger: #ff9a9f;
-  --tc-notice: #141831;
-  --tc-notice-text: #e4e6ff;
-  --tc-inverse: #10152b;
+  --tc-notice: #090e12;
+  --tc-notice-text: #c6d0d5;
+  --tc-inverse: #021914;
   --tc-padding: clamp(1rem, 3.2vw, 3.25rem);
   --tc-mono: "JetBrains Mono", ui-monospace, monospace;
   font: 400 100%/1.55 Inter, system-ui, sans-serif;
@@ -37,16 +37,16 @@
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f5f7fb;
+  --bg: #fafcfb;
   --surface: #fff;
-  --text: #111622;
-  --muted: #505d6e;
-  --accent: #3649ad;
-  --mint: #006a59;
-  --line: #cbd0db;
+  --text: #101718;
+  --muted: #475960;
+  --accent: #006857;
+  --mint: #006857;
+  --line: #c6d1d1;
   --danger: #af2432;
-  --tc-notice: #e6eaff;
-  --tc-notice-text: #1d285d;
+  --tc-notice: #e9f2f0;
+  --tc-notice-text: #2d443f;
   --tc-inverse: #fff;
 }
 
@@ -100,67 +100,114 @@ body:has(dialog[open]) { overflow: hidden; }
   transform: translateY(-180%);
 }
 .tc-skip:focus { transform: none; }
-.tc-band {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 10;
-  padding-block: max(.6rem, env(safe-area-inset-top)) .6rem;
-  background: var(--tc-notice);
-  color: var(--tc-notice-text);
-  font-size: .8125rem;
-  line-height: 1.45;
+.tc-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
-.tc-band .tc-width, .tc-states, .tc-header, .tc-actions, .tc-nav, .tc-brand, .tc-dialog-actions {
+.tc-band .tc-width, .tc-network, .tc-states, .tc-header, .tc-actions, .tc-nav, .tc-brand, .tc-dialog-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: .5rem 1rem;
 }
-.tc-band .tc-width { justify-content: space-between; row-gap: .3rem; }
-.tc-states { gap: .25rem .8rem; }
-.tc-context { display: none; }
-.tc-states strong { font-weight: 650; color: var(--accent); }
-.tc-states a { font-weight: 550; }
 .tc-header {
-  min-height: 5.25rem;
-  padding-block: .65rem;
+  --tc-padding: clamp(.75rem, 1.7vw, 1.5rem);
+  min-height: 4.25rem;
+  padding-block: max(.75rem, env(safe-area-inset-top)) .75rem;
   justify-content: space-between;
-  border-block-end: 1px solid var(--line);
+  gap: .5rem;
 }
 .tc-brand {
-  gap: .55rem;
+  flex-wrap: nowrap;
+  gap: .75rem;
   min-height: 44px;
   color: var(--text);
   text-decoration: none;
-  font-size: 1.25rem;
-  letter-spacing: -.045em;
-  font-weight: 680;
+  font-size: .9375rem;
+  letter-spacing: -.025em;
+  font-weight: 610;
 }
-.tc-brand strong { font-weight: 570; color: var(--accent); }
-.tc-header .tc-nav { gap: .125rem; }
+.tc-brand > span { color: var(--muted); }
+.tc-letters { color: var(--mint); fill: currentColor; }
+.tc-header .tc-nav { gap: .25rem; margin-inline-start: auto; }
 .tc-nav a, .tc-plain, .tc-dialog-actions a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: .55rem clamp(.42rem, .68vw, .75rem);
+  min-width: 44px;
+  padding: .55rem clamp(.35rem, .68vw, .75rem);
   text-decoration: none;
   background: transparent;
-  color: var(--muted);
+  color: var(--text);
   border: 0;
-  font: 540 .875rem/1.35 Inter, system-ui, sans-serif;
+  font: 600 .875rem/1.35 Inter, system-ui, sans-serif;
 }
-.tc-nav a, .tc-plain { border-radius: .375rem; }
-.tc-nav a:hover, .tc-plain:hover, .tc-dialog-actions a:hover { color: var(--text); background: var(--surface); }
+.tc-plain { color: var(--muted); }
+.tc-nav a:hover, .tc-plain:hover, .tc-dialog-actions a:hover { color: var(--mint); }
 .tc-nav a[aria-current] {
   color: var(--accent);
   text-decoration-line: underline;
-  text-decoration-thickness: 2px;
+  text-decoration-thickness: 1px;
   text-underline-offset: .5rem;
 }
-.tc-actions { gap: .4rem; }
-.tc-actions > .tc-plain:nth-child(2) { color: var(--text); padding-inline-end: 0; }
+.tc-actions { gap: .5rem; }
+.tc-icon, .tc-wallet > button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: .5rem;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  background: transparent;
+  border-radius: .75rem;
+  border-color: color-mix(in srgb, var(--text) 35%, var(--bg));
+}
+.tc-icon:hover, .tc-wallet > button:hover { color: var(--accent); border-color: currentColor; }
+.tc-wallet > button { min-inline-size: 88px; font-size: .875rem; font-weight: 620; }
+.tc-wallet:empty { display: none; }
+.tc-wallet-options {
+  display: grid;
+  gap: .75rem;
+  margin-block-end: 1.25rem;
+}
+.tc-wallet-options button { min-height: 48px; }
+.tc-wallet-options button:hover { color: var(--mint); }
+.tc-address-value {
+  display: block;
+  line-height: 1.7;
+  user-select: all;
+  font-size: .875rem;
+  font-variant-ligatures: none;
+  color: var(--mint);
+}
 .tc-menu-trigger { display: none; }
+.tc-band {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 10;
+  background: var(--tc-notice);
+  color: var(--tc-notice-text);
+  border-block: 1px solid var(--line);
+  font-size: .8125rem;
+  line-height: 1.45;
+}
+.tc-band .tc-width { padding-block: .375rem; justify-content: space-between; gap: .375rem 1rem; }
+.tc-band p { flex: 1 1 17rem; text-wrap: pretty; }
+.tc-network { gap: .25rem 1rem; }
+.tc-network select {
+  color: var(--mint);
+  font-weight: 600;
+  padding: .5rem;
+  border-color: var(--line);
+}
+.tc-states { gap: .125rem .75rem; }
+.tc-states strong { font-weight: 650; color: var(--mint); }
+.tc-states a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 550; }
 #test-workspace {
   padding-block: clamp(1.75rem, 4vw, 4rem) max(4rem, env(safe-area-inset-bottom));
 }
@@ -211,33 +258,39 @@ body:has(dialog[open]) { overflow: hidden; }
 }
 
 @media (width < 76rem) {
-  .tc-header .tc-nav, .tc-actions > .tc-plain:nth-child(2) { display: none; }
-  .tc-header { min-height: 4.25rem; gap: .4rem; }
-  .tc-menu-trigger { display: inline-flex; align-items: center; }
+  .tc-header .tc-nav, .tc-actions > .tc-plain { display: none; }
+  .tc-menu-trigger { display: inline-flex; }
 }
-@media (width < 42rem), (height < 30rem) {
-  /* The full warning leads the page. Only the live status remains sticky on short displays. */
+@media (width < 43rem), (height < 30rem) {
+  /* Keep the selector within reach without following each scroll with the full warning. */
   .tc-band, .tc-band .tc-width { display: contents; }
-  .tc-band p, .tc-states {
+  .tc-band p, .tc-network {
     background: var(--tc-notice);
     padding-inline-start: max(var(--tc-padding), env(safe-area-inset-left));
     padding-inline-end: max(var(--tc-padding), env(safe-area-inset-right));
+    font-size: .78125rem;
   }
-  .tc-band p { padding-block-start: max(.6rem, env(safe-area-inset-top)); }
-  .tc-context { display: inline; }
-  .tc-states {
+  .tc-band p { padding-block-start: .625rem; }
+  .tc-network {
     position: sticky;
     inset-block-start: 0;
     z-index: 10;
-    padding-block: .35rem .6rem;
+    padding-block: .45rem;
     gap: .25rem .625rem;
+    border-block-end: 1px solid var(--line);
   }
+  .tc-states { flex: 1 1 6rem; gap: .125rem .625rem; }
 }
-@media (width < 24rem) {
-  .tc-actions { gap: .125rem; }
-  .tc-actions button, .tc-menu-trigger { font-size: .8125rem; padding-inline: .5rem; }
-  .tc-brand { font-size: 1.1rem; gap: .35rem; }
+@media (width < 30rem) {
+  .tc-header { gap: .375rem; }
+  .tc-wordmark { display: none; }
+  .tc-brand { gap: .45rem; }
+}
+@media (width < 23rem) {
+  .tc-brand { gap: .3125rem; }
   .tc-brand img { width: 26px; height: auto; }
+  .tc-network select { padding-inline: .3rem; }
+  .tc-states { gap: .125rem .5rem; }
 }
 @media (forced-colors: active) {
   .tc-band, .tc-dialog { border: 1px solid CanvasText; }

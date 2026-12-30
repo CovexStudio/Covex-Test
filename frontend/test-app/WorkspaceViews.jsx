@@ -76,7 +76,7 @@ const labels = {
   'guest-replay':'Program execution', 'proof-check':'Proof verification', 'settlement-review':'Settlement',
 }
 const names={ready:'Available',checking:'Checking',stale:'Needs a refresh',offline:'Offline',mismatch:'Release mismatch',suspended:'Paused'}
-export function Diagnostics({environment,network}) {
+export function Diagnostics({environment,network,addressShared=false}) {
   const profile=environment.status?.profiles.find(p=>p.id===network)
   const [include,setInclude]=useState(false)
   const [done,setDone]=useState('')
@@ -97,7 +97,7 @@ export function Diagnostics({environment,network}) {
         <dt>Release</dt><dd><code className="wk-revision">{environment.revision}</code></dd>
         <dt>Selected environment</dt><dd>{NETWORKS[network]}</dd>
         <dt>Node</dt><dd>{network==='local'?'No node required':'No verified endpoint'}</dd>
-        <dt>Wallet</dt><dd>No connected account</dd>
+        <dt>Wallet</dt><dd>{addressShared?'Address shared in this tab':'No connected account'}</dd>
         <dt>Reset history</dt><dd>{profile?profile.reset==='pending'?'Reset pending. Export your work. Earlier records stay bound to the old instance.'
           :profile.reset==='completed'?'Instance changed. Earlier records are historical. Reconcile any unfinished work before starting over.'
             :'No reset reported for this profile.':'Awaiting a matching service report.'}</dd>

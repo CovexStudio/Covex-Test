@@ -90,7 +90,7 @@ export default function Workspace(props) {
   return <Session otherDirty={otherDirty} key={props.network} {...props} cached={sessions[props.network]} remember={remember}/>
 }
 
-function Session({route,routeFragment,navigate,environment,network,selectNetwork,registerExport,theme,cached,remember,otherDirty}) {
+function Session({route,routeFragment,navigate,environment,network,selectNetwork,registerNetworkSwitch,registerExport,theme,addressShared,cached,remember,otherDirty}) {
   const [scope,setScope]=useState(()=>cached?.scope||initial())
   const [rows,setRows]=useState(()=>drafts(network))
   const [events,setEvents]=useState(()=>cached?.events||[])
@@ -146,10 +146,11 @@ function Session({route,routeFragment,navigate,environment,network,selectNetwork
     load.current=null
     setArtifact(null)
   }
-  function changeNetwork(next){
+  const changeNetwork=useCallback(next=>{
     if(!Object.hasOwn(NETWORKS,next)||next===network)return
     setDialog({type:'switch',next})
-  }
+  },[network])
+  useLayoutEffect(()=>registerNetworkSwitch?.(changeNetwork),[changeNetwork,registerNetworkSwitch])
   function patch(changes) {
     storageJob.current=null
     load.current?.finish();load.current=null
@@ -261,7 +262,7 @@ function Session({route,routeFragment,navigate,environment,network,selectNetwork
   const access=<div className="wk-row">
     <button className="wk-primary" onClick={()=>replace(initial())}>New project</button>
     <button onClick={()=>input.current.click()}>Open project</button>
-    <a className="wk-link" href="/features">Browse test features</a>
+    {route!=='/'&&<a className="wk-link" href="/features">Browse test features</a>}
   </div>
   const tools=<div className="wk-row">
     <button className="wk-primary" onClick={()=>save()}>Save</button>
@@ -275,24 +276,38 @@ function Session({route,routeFragment,navigate,environment,network,selectNetwork
     <input hidden ref={input} type="file" accept=".json,application/json" aria-label="Editable project file" onChange={importProject}/>
     <div className="wk">
       {route==='/'&&<>
-        <div className="wk-welcome">
-          <div className="wk-stack">
-            <h1>Test a covenant</h1>
-            <p className="wk-intro">Write rules, design the page and test an interaction.</p>
-            {access}
+        <div className="wk-home">
+          <div className="wk-welcome">
+            <div className="wk-stack">
+              <h1>Test a <span>covenant</span></h1>
+              <p className="wk-intro">Write the rules, design the page and check each outcome with sample data.</p>
+              {access}
+              {status}
+            </div>
+            <div className="wk-stack wk-search">
+              <Catalog compact/>
+              <a className="wk-link" href="/features">Browse test features</a>
+            </div>
           </div>
-          {profile}
+          <div className="wk-home-row">
+            {saved}
+            <section className="wk-stack wk-scope">
+              <h2>{NETWORKS[network]}</h2>
+              {network==='local'?<p>Work in this browser without a wallet or node. Export a copy to use your project on another device.</p>:<>
+                <p>{environment.status?.profiles.find(p=>p.id===network)?.reason||environment.decision('node-read').reason}</p>
+                <div className="wk-row">
+                  <button onClick={()=>changeNetwork('local')}>Return to local simulation</button>
+                  <a href="/status">Check requirements</a>
+                </div>
+              </>}
+            </section>
+          </div>
+          <nav className="wk-links" aria-label="Project tools">
+            <a href="/lab">Inspect public data</a><a href="/activity">Review test outputs</a>
+            <a href="/recover">Export or recover</a><a href="/status">Service status</a>
+          </nav>
+          <p className="wk-privacy">Drafts stay in this browser, separate for each environment. Public network transactions disclose addresses and contract data.</p>
         </div>
-        {status}
-        <div className="wk-home-row">
-          {saved}
-          <Catalog compact/>
-        </div>
-        <div className="wk-links">
-          <a href="/lab">Inspect public data</a><a href="/activity">Review test outputs</a>
-          <a href="/recover">Export or recover</a><a href="/status">Service status</a>
-        </div>
-        <p>Drafts stay in this browser under the selected environment. Public network transactions would disclose addresses and contract data.</p>
       </>}
       {route==='/features'&&<>
         <header><h1>Test features</h1><p className="wk-intro">Open a tool to try it locally or review the requirements for a test network.</p></header>
@@ -341,7 +356,7 @@ function Session({route,routeFragment,navigate,environment,network,selectNetwork
       </>}
       {route==='/status'&&<>
         <h1>Test environment status</h1>
-        {profile}{status}<Diagnostics {...{environment,network}}/>
+        {profile}{status}<Diagnostics {...{environment,network,addressShared}}/>
       </>}
     </div>
     {route==='/lab'&&<Lab hostedTools={hostedTools} {...{routeFragment,network,environment,navigate,theme}}/>}
