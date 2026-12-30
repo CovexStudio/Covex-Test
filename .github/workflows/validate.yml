@@ -1,0 +1,71 @@
+name: Covex Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: covex-test-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  source:
+    name: Managed sources and diagnostics
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify the source map and extraction rules
+        run: |
+          python3 -IB tools/extract.py
+          python3 -IB -m unittest discover -s tools -p 'test_*.py' -v
+      - name: Test the read-only diagnostics service
+        run: python3 -IB -m unittest discover -s scripts/test-lab-service -p 'test_*.py' -v
+
+  frontend:
+    name: Hosted tests and release package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 22.22.0
+          package-manager-cache: false
+      - name: Install locked dependencies without lifecycle scripts
+        working-directory: frontend
+        run: |
+          test "$(npm --version)" = "10.9.4"
+          npm ci --ignore-scripts --no-audit --fund=false
+      - name: Check the hosted test inventory
+        run: node --test tools/hosted-coverage.test.mjs
+      - name: Lint and run every required hosted test
+        working-directory: frontend
+        run: |
+          npm run lint
+          npm run test:hosted
+      - name: Verify the release package and its revision
+        env:
+          COVEX_COMMIT_SHA: ${{ github.sha }}
+        run: |
+          work=$(mktemp -d /tmp/covex-test.XXXXXXXX)
+          trap 'rm -rf -- "$work"' EXIT
+          package() {
+            npm --prefix frontend run build:test-site
+            python3 -IB scripts/test-host-deploy.py --target test package \
+              --dist frontend/dist-test --revision "$COVEX_COMMIT_SHA" --archive "$work/covex-test-$1.tar.gz"
+          }
+          package first
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            package repeat
+            cmp "$work/covex-test-first.tar.gz" "$work/covex-test-repeat.tar.gz"
+          fi
